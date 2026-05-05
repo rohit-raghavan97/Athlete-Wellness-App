@@ -1,0 +1,158 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String
+  passwordHash String
+  role         String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  athlete      Athlete?
+  coachProfile CoachProfile?
+}
+
+model CoachProfile {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  title     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user             User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  assignedAthletes Athlete[]
+  packages         TrainingPackage[]
+  sessions         PackageSession[]
+}
+
+model Athlete {
+  id             String   @id @default(cuid())
+  userId         String   @unique
+  primaryCoachId String?
+  firstName      String
+  lastName       String
+  sport          String
+  position       String?
+  team           String
+  dateOfBirth    DateTime?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  user        User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  primaryCoach CoachProfile?       @relation(fields: [primaryCoachId], references: [id])
+  submissions WellnessSubmission[]
+  coachNotes  CoachNote[]
+  packages    TrainingPackage[]
+
+  @@index([primaryCoachId])
+}
+
+model WellnessSubmission {
+  id                    String     @id @default(cuid())
+  athleteId             String
+  date                  DateTime
+  sleepDuration         Float
+  sleepQuality          Int
+  fatigue               Int
+  muscleSoreness        Int
+  stress                Int
+  mood                  Int
+  motivation            Int
+  painStatus            String
+  painLocation          String?
+  menstrualCycleStatus  String?
+  trainingPlannedToday  Boolean
+  notes                 String?
+  wellnessScore         Float
+  createdAt             DateTime   @default(now())
+  updatedAt             DateTime   @updatedAt
+
+  athlete Athlete         @relation(fields: [athleteId], references: [id], onDelete: Cascade)
+  flags   WellnessFlag[]
+
+  @@unique([athleteId, date])
+  @@index([date])
+}
+
+model WellnessFlag {
+  id           String     @id @default(cuid())
+  submissionId String
+  athleteId    String
+  reason       String
+  message      String
+  createdAt    DateTime   @default(now())
+
+  submission WellnessSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+
+  @@index([athleteId, createdAt])
+}
+
+model CoachNote {
+  id        String   @id @default(cuid())
+  athleteId String
+  coachName String
+  note      String
+  createdAt DateTime @default(now())
+
+  athlete Athlete @relation(fields: [athleteId], references: [id], onDelete: Cascade)
+
+  @@index([athleteId, createdAt])
+}
+
+model TrainingPackage {
+  id           String   @id @default(cuid())
+  athleteId    String
+  coachId      String
+  name         String
+  amountInr    Int
+  totalSessions Int
+  packageType  String
+  validityType String
+  startDate    DateTime
+  endDate      DateTime
+  notes        String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  athlete Athlete          @relation(fields: [athleteId], references: [id], onDelete: Cascade)
+  coach   CoachProfile     @relation(fields: [coachId], references: [id])
+  sessions PackageSession[]
+
+  @@index([athleteId, startDate])
+  @@index([coachId])
+}
+
+model PackageSession {
+  id        String   @id @default(cuid())
+  packageId String
+  coachId   String
+  date      DateTime
+  sessionType String
+  status    String
+  notes     String?
+  createdAt DateTime @default(now())
+
+  package TrainingPackage @relation(fields: [packageId], references: [id], onDelete: Cascade)
+  coach   CoachProfile    @relation(fields: [coachId], references: [id])
+
+  @@index([packageId, date])
+}
+
+model WellnessRuleSettings {
+  id                     String   @id @default("global")
+  wellnessDropPercent    Int      @default(20)
+  lowSleepHours          Float    @default(6)
+  fatigueThreshold       Int      @default(4)
+  sorenessThreshold      Int      @default(4)
+  flagModeratePain       Boolean  @default(true)
+  flagSeverePain         Boolean  @default(true)
+  updatedAt              DateTime @updatedAt
+}
