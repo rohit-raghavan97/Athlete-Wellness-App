@@ -1,19 +1,22 @@
-# Athlete Wellness Monitor MVP
+# Athlete Wellness App
 
-A simple full-stack web app for athlete daily wellness check-ins and coach monitoring.
+A full-stack web app for individual athlete wellness check-ins, coach monitoring, profile management, and package visibility.
 
 ## Current MVP Slice
 
 This CRM slice includes:
 
 - Next.js App Router project structure
-- Prisma SQLite data model
+- Prisma Postgres data model
 - Seed/demo data
 - Simple cookie-based login
 - Admin, coach, and athlete role redirects
 - Admin account creation for coaches and athletes
 - Athlete-to-primary-coach assignment
 - Athlete daily wellness form
+- Athlete home page with wellness trend, package status, sessions remaining, and alerts
+- Athlete payment/package page
+- User profile pages for admin, coach, and athlete
 - Configurable global wellness flag rules
 - Coach dashboard with filters, latest scores, and flag reasons
 - Athlete profile with wellness trend, notes, package summary, and session logging
@@ -27,17 +30,19 @@ This CRM slice includes:
 - TypeScript
 - Tailwind CSS
 - Prisma
-- SQLite
+- Supabase Postgres
 - Zod
 - bcryptjs
 
-## Setup
+## Local Setup
 
-The repo includes a local `.env` for this MVP. To recreate it from the example:
+Create `.env` from the example:
 
 ```powershell
 Copy-Item .env.example .env
 ```
+
+Then replace `DATABASE_URL` and `DIRECT_URL` with your Supabase connection strings.
 
 Install dependencies:
 
@@ -45,10 +50,11 @@ Install dependencies:
 npm install
 ```
 
-Generate the Prisma client and create the local database:
+Generate the Prisma client and push the schema to Supabase:
 
 ```powershell
-npm run db:migrate
+npm run db:generate
+npm run db:push
 ```
 
 Seed demo users and wellness submissions:
@@ -68,6 +74,58 @@ Open:
 ```text
 http://localhost:3000
 ```
+
+## Supabase Backend Setup
+
+1. Create a new Supabase project.
+2. Go to **Project Settings -> Database**.
+3. Copy the **Transaction pooler** connection string into `DATABASE_URL`.
+4. Copy the **Direct connection** string into `DIRECT_URL`.
+5. Replace `[YOUR-PASSWORD]` with your database password.
+
+Use this pattern:
+
+```text
+DATABASE_URL="postgresql://postgres.PROJECT_REF:PASSWORD@REGION.pooler.supabase.com:6543/postgres?pgbouncer=true&connection_limit=1"
+DIRECT_URL="postgresql://postgres:PASSWORD@db.PROJECT_REF.supabase.co:5432/postgres"
+AUTH_COOKIE_NAME="athlete_wellness_session"
+```
+
+Create tables and seed demo data:
+
+```powershell
+npm run db:push
+npm run db:seed
+```
+
+## Vercel Launch
+
+1. Import the GitHub repo into Vercel:
+
+```text
+https://github.com/rohit-raghavan97/Athlete-Wellness-App
+```
+
+2. Add these Vercel environment variables:
+
+```text
+DATABASE_URL
+DIRECT_URL
+AUTH_COOKIE_NAME
+```
+
+3. Deploy.
+
+Vercel will run:
+
+```text
+npm install
+npm run build
+```
+
+The `postinstall` script runs `prisma generate`, so Prisma Client is generated during deployment.
+
+For this testing launch, database schema creation is done from your local machine with `npm run db:push`. Later, once the schema stabilizes, switch to formal Prisma migrations for production releases.
 
 ## Demo Accounts
 
@@ -141,7 +199,7 @@ An athlete is flagged when:
 - Sleep duration is less than 6 hours
 - Fatigue or soreness is 4 or 5
 
-## Package Tracking
+## Package And Payment Visibility
 
 Packages are manually managed by coaches/admins:
 
@@ -162,6 +220,8 @@ Coach/admin export links are available from the team overview:
 
 ## Next Features
 
+- Complete wellness history and coach insights
+- Improve athlete home visuals and weekly summaries
 - Edit/deactivate users
 - Password reset flow
 - Package edit/cancel/renew flow
